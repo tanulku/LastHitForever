@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: |cffd93a3aLast Hit|r |cffe7c45bForever|r
+## Notes: Killing Blow Alert (banner and Northshire Abbey bell) and Low-Health Execute Marker (pulsing Red Skull over enemy nameplates) for WoW Forever. Type |cffffd100/lasthit|r for settings.
+## Author: tanulku
+## Version: @project-version@
+## SavedVariables: LastHitForeverDB
+## IconTexture: Interface\AddOns\LastHitForever\Media\icon
+## AddonCompartmentFunc: LastHitForever_OnCompartmentClick
+## AddonCompartmentFuncOnEnter: LastHitForever_OnCompartmentEnter
+## AddonCompartmentFuncOnLeave: LastHitForever_OnCompartmentLeave
+
+Core.lua
+KillingBlow.lua
+Execute.lua
+Options.lua
+Minimap.lua
