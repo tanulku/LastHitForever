@@ -140,10 +140,10 @@ local function Page(parent)
       end
     end
   end
-  EdgeShade(page, "TOP", 26, true, false, 0.55)
-  EdgeShade(page, "BOTTOM", 26, true, true, 0.55)
-  EdgeShade(page, "LEFT", 30, false, true, 0.6)
-  EdgeShade(page, "RIGHT", 30, false, false, 0.6)
+  EdgeShade(page, "TOP", 30, true, false, 0.55)
+  EdgeShade(page, "BOTTOM", 30, true, true, 0.55)
+  EdgeShade(page, "LEFT", 34, false, true, 0.6)
+  EdgeShade(page, "RIGHT", 34, false, false, 0.6)
   return f
 end
 
@@ -224,7 +224,7 @@ end
 ---------------------------------------------------------------------------
 local function Build()
   frame = CreateFrame("Frame", "LastHitForeverOptions", UIParent, "BackdropTemplate")
-  frame:SetSize(720, 384)
+  frame:SetSize(720, 368)
   frame:SetPoint("CENTER", 0, 40)
   frame:SetFrameStrata("DIALOG")
   frame:SetToplevel(true)
@@ -274,26 +274,26 @@ local function Build()
   -------------------------------------------------------------------------
   -- Left column: Killing Blow Alert
   -------------------------------------------------------------------------
-  Heading(page, "Killing Blow Alert", 20, -14, 318)
+  local h = Heading(page, "Killing Blow Alert", 20, -14, 318)
 
   local kill = Track(Check(page, "Killing blow alert", "killAlert",
     "A banner under your character when you land the killing blow on an enemy player."))
-  kill:SetPoint("TOPLEFT", 20, -42)
+  kill:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -8)
 
   local testKill = Button(page, "Test", 74, function()
     if ns.KillingBlow then ns.KillingBlow:Show(UnitName("player")) end
   end)
-  testKill:SetPoint("TOPLEFT", 264, -43)
+  testKill:SetPoint("LEFT", kill, "LEFT", 244, 0)
   AttachTooltip(testKill, "Preview the Killing Blow banner (and bell if enabled).")
 
   local killSound = Track(Check(page, "Play Northshire bell", "killSound",
     "Ring the Northshire Abbey bell with the alert."))
-  killSound:SetPoint("TOPLEFT", 20, -72)
+  killSound:SetPoint("TOPLEFT", kill, "BOTTOMLEFT", 0, -4)
 
   local killNote = Text(page, 11, C.INK_MUTED)
-  killNote:SetPoint("TOPLEFT", 22, -104)
+  killNote:SetPoint("TOPLEFT", killSound, "BOTTOMLEFT", 2, -6)
   killNote:SetWidth(314)
-  killNote:SetSpacing(3)
+  killNote:SetSpacing(2)
   killNote:SetText(
     "Triggers on enemy player killing blows using battleground scoreboard tracking, "
     .. "lifetime stat deltas paired with honourable kills, and secret-safe fallbacks so NPC kills never trigger. "
@@ -303,11 +303,11 @@ local function Build()
   -------------------------------------------------------------------------
   -- Right column: Low-Health Execute Marker
   -------------------------------------------------------------------------
-  Heading(page, "Low-Health Execute Marker", 366, -14, 318)
+  h = Heading(page, "Low-Health Execute Marker", 366, -14, 318)
 
   local execPlayers = Track(Check(page, "Players", "execPlayers",
     "Show the pulsing Red Skull above low-health enemy players. Uncheck both Players and NPCs to turn off (0% CPU)."))
-  execPlayers:SetPoint("TOPLEFT", 366, -42)
+  execPlayers:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -8)
 
   local execNPCs = Track(Check(page, "NPCs", "execNPCs",
     "Show the pulsing Red Skull above low-health hostile NPCs and mobs. Uncheck both Players and NPCs to turn off (0% CPU)."))
@@ -316,12 +316,12 @@ local function Build()
   local testExec = Button(page, "Test", 74, function()
     if ns.Execute then ns.Execute:Test() end
   end)
-  testExec:SetPoint("TOPLEFT", 610, -43)
+  testExec:SetPoint("LEFT", execPlayers, "LEFT", 244, 0)
   AttachTooltip(testExec, "Preview the Red Skull execute marker on your target's nameplate (or centered on screen) for 5 seconds.")
 
   local execPct = CreateFrame("Frame", nil, page)
-  execPct:SetSize(318, 24)
-  execPct:SetPoint("TOPLEFT", 366, -74)
+  execPct:SetSize(314, 24)
+  execPct:SetPoint("TOPLEFT", execPlayers, "BOTTOMLEFT", 4, -4)
   execPct:EnableMouse(true)
   local execPctLbl = Text(execPct, 12, C.INK)
   execPctLbl:SetPoint("LEFT")
@@ -354,8 +354,8 @@ local function Build()
   Track(execPct)
 
   local execHeight = CreateFrame("Frame", nil, page)
-  execHeight:SetSize(318, 24)
-  execHeight:SetPoint("TOPLEFT", 366, -106)
+  execHeight:SetSize(314, 24)
+  execHeight:SetPoint("TOPLEFT", execPct, "BOTTOMLEFT", 0, -4)
   execHeight:EnableMouse(true)
   local execHLbl = Text(execHeight, 12, C.INK)
   execHLbl:SetPoint("LEFT")
@@ -398,16 +398,16 @@ local function Build()
 
   local execLock = Track(Check(page, "Lock enemy nameplates on", "execLockNameplates",
     "Forces enemy nameplates ON and blocks your V / Ctrl+V toggle shortcuts so you can't turn them off by accident. Uncheck anytime to restore normal shortcuts (changes made in combat apply right after combat)."))
-  execLock:SetPoint("TOPLEFT", 366, -138)
+  execLock:SetPoint("TOPLEFT", execHeight, "BOTTOMLEFT", -4, -6)
 
   -------------------------------------------------------------------------
   -- Full-width bottom section: How it works
   -------------------------------------------------------------------------
-  Heading(page, "How it works", 20, -184, 664)
+  h = Heading(page, "How it works", 20, -180, 664)
 
   local notes = Text(page, 11, C.INK_MUTED)
-  notes:SetPoint("TOPLEFT", 20, -212)
-  notes:SetWidth(664)
+  notes:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 2, -8)
+  notes:SetWidth(662)
   notes:SetSpacing(3)
   notes:SetText(
     "The Low-Health Execute Marker pulses a Red Skull above visible hostile enemy nameplates (press V to turn enemy nameplates on) "
@@ -433,7 +433,6 @@ local function Build()
         self.subtitle:SetTextColor(C.LIGHT_TEXT[1], C.LIGHT_TEXT[2], C.LIGHT_TEXT[3])
       end
     end
-    page:SetAlpha((ns.kbSuppressed and ns.execSuppressed) and 0.65 or 1)
     for _, c in ipairs(self.controls) do c:Refresh() end
   end)
   frame:Hide()
