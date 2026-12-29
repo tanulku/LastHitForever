@@ -562,7 +562,6 @@ function KB:ToggleDebug()
 end
 
 function KB:ApplySettings()
-  banner:SetScale((ns.db and ns.db.scale) or 1.0)
   local suppressed = ns.IsKBSuppressed and ns:IsKBSuppressed() or false
   local enabled = (not suppressed) and ((ns.db and ns.db.killAlert) or debug)
   Register(enabled)

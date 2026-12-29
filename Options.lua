@@ -270,7 +270,6 @@ local function Build()
   sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -2)
   sub:SetPoint("RIGHT", mini, "LEFT", -12, 0)
   sub:SetWordWrap(false)
-  sub:SetText("Killing blow alerts and low-health execute nameplates.")
   frame.subtitle = sub
 
   -------------------------------------------------------------------------

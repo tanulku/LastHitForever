@@ -9,7 +9,6 @@ end
 ns.Print = Print
 
 ns.DEFAULTS = {
-  scale = 1.0,                -- killing blow banner scale
   killAlert = true,           -- banner when you land a killing blow on an enemy player (KillingBlow.lua)
   killSound = true,           -- Northshire Abbey bell with the killing blow alert
   execPlayers = true,         -- pulsing Red Skull on low-HP enemy players (Execute.lua)

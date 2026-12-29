@@ -21,31 +21,12 @@ end
 ---------------------------------------------------------------------------
 local BASE_Y = -6 -- calibrated so Height = 0 sits at the exact spot that used to be -6
 
-local DEFAULT_STYLE = "skull"
-local STYLES = {
-  skull = {
-    label = "Last Hit Skull",
-    texture = "Interface\\AddOns\\LastHitForever\\Media\\skull",
-    texCoord = { 0, 1, 0, 1 },
-    iconSize = 40,
-    glowSize = 68,
-    glowColor = { 1.0, 0.14, 0.08, 0.95 },
-  },
-  cross = {
-    label = "Red X",
-    texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcons",
-    raidIndex = 7, -- Raid Cross (Red X)
-    texCoord = { 0.5, 0.75, 0.5, 1.0 },
-    iconSize = 32,
-    glowSize = 54,
-    glowColor = { 1.0, 0.18, 0.12, 0.75 },
-  },
+local SKULL_STYLE = {
+  texture = "Interface\\AddOns\\LastHitForever\\Media\\skull",
+  iconSize = 40,
+  glowSize = 68,
+  glowColor = { 1.0, 0.14, 0.08, 0.95 },
 }
-
-local function ActiveStyle()
-  local key = (ns.db and ns.db.execStyle) or DEFAULT_STYLE
-  return STYLES[key] or STYLES[DEFAULT_STYLE], STYLES[key] and key or DEFAULT_STYLE
-end
 
 local function Threshold()
   local pct = (ns.db and tonumber(ns.db.execThreshold)) or 25
@@ -97,7 +78,20 @@ end
 local activePlates = {} -- unitToken -> plate
 local createdOverlays = setmetatable({}, { __mode = "k" }) -- plate -> overlay
 local lastEvalMode = "idle"
-local testUnit, testSeq, testFrame = nil, 0, nil
+local testUnit, testPlate, testSeq, testFrame = nil, nil, 0, nil
+
+local function SafeHidePlateMarker(plate)
+  if not plate then return end
+  if plate.IsForbidden then
+    local forbOk, forb = pcall(plate.IsForbidden, plate)
+    if forbOk and Readable(forb) and forb then return end
+  end
+  local ov = plate.LastHitExecuteMarker
+  if ov then
+    ov:SetAlpha(0)
+    ov:Hide()
+  end
+end
 
 local function PlateFor(unit)
   if not (C_NamePlate and C_NamePlate.GetNamePlateForUnit) then return nil end
@@ -110,35 +104,20 @@ local function PlateFor(unit)
   return plate
 end
 
-local function ApplyStyleToVisual(holder, style)
-  holder:SetSize(style.iconSize, style.iconSize)
-  holder.glow:SetSize(style.glowSize, style.glowSize)
-  holder.glow:SetVertexColor(unpack(style.glowColor))
+local function ApplyStyleToVisual(holder)
+  holder:SetSize(SKULL_STYLE.iconSize, SKULL_STYLE.iconSize)
+  holder.glow:SetSize(SKULL_STYLE.glowSize, SKULL_STYLE.glowSize)
+  holder.glow:SetVertexColor(unpack(SKULL_STYLE.glowColor))
 
-  holder.icon:SetSize(style.iconSize, style.iconSize)
-  if not pcall(holder.icon.SetTexture, holder.icon, style.texture, "CLAMP", "CLAMP", "TRILINEAR") then
-    holder.icon:SetTexture(style.texture)
+  holder.icon:SetSize(SKULL_STYLE.iconSize, SKULL_STYLE.iconSize)
+  if not pcall(holder.icon.SetTexture, holder.icon, SKULL_STYLE.texture, "CLAMP", "CLAMP", "TRILINEAR") then
+    holder.icon:SetTexture(SKULL_STYLE.texture)
   end
-  local applied = false
-  if style.raidIndex and SetRaidTargetIconTexture then
-    applied = pcall(SetRaidTargetIconTexture, holder.icon, style.raidIndex)
-  end
-  if not applied then
-    if style.texCoord then
-      holder.icon:SetTexCoord(unpack(style.texCoord))
-    else
-      holder.icon:SetTexCoord(0, 1, 0, 1)
-    end
-  end
-  local ic = style.iconColor
-  if ic then
-    holder.icon:SetVertexColor(ic[1], ic[2], ic[3], ic[4] or 1)
-  else
-    holder.icon:SetVertexColor(1, 1, 1, 1)
-  end
+  holder.icon:SetTexCoord(0, 1, 0, 1)
+  holder.icon:SetVertexColor(1, 1, 1, 1)
 end
 
-local function BuildMarkerVisual(parent, style)
+local function BuildMarkerVisual(parent)
   -- Child glow pulses strictly on its own alpha so parent secret SetAlpha(0) hides everything cleanly.
   local glow = parent:CreateTexture(nil, "BACKGROUND")
   glow:SetTexture("Interface\\AddOns\\LastHitForever\\Media\\glow")
@@ -167,29 +146,21 @@ local function BuildMarkerVisual(parent, style)
   parent.glow = glow
   parent.glowAnim = ag
   parent.icon = icon
-  ApplyStyleToVisual(parent, style)
+  ApplyStyleToVisual(parent)
 end
 
 local function GetOrCreateOverlay(plate)
-  local style, styleKey = ActiveStyle()
   local ov = plate.LastHitExecuteMarker
-  if ov then
-    if ov.appliedStyle ~= styleKey then
-      ApplyStyleToVisual(ov, style)
-      ov.appliedStyle = styleKey
-    end
-    return ov
-  end
+  if ov then return ov end
 
   ov = CreateFrame("Frame", nil, plate)
-  ov:SetSize(style.iconSize, style.iconSize)
+  ov:SetSize(SKULL_STYLE.iconSize, SKULL_STYLE.iconSize)
   ov:SetFrameStrata("HIGH")
   ov:SetFrameLevel(200)
   if ov.SetFixedFrameStrata then ov:SetFixedFrameStrata(true) end
   if ov.SetFixedFrameLevel then ov:SetFixedFrameLevel(true) end
   ov:EnableMouse(false)
-  BuildMarkerVisual(ov, style)
-  ov.appliedStyle = styleKey
+  BuildMarkerVisual(ov)
   ov:SetAlpha(0)
   ov:Hide()
 
@@ -248,7 +219,7 @@ local function EvaluateAlpha(unit, ov)
   local okMax, hpMax = pcall(UnitHealthMax, unit)
   if okHp and okMax and Readable(hp) and Readable(hpMax)
     and type(hp) == "number" and type(hpMax) == "number" and hpMax > 0 then
-    local show = (hp > 0) and ((hp / hpMax) <= (Threshold() / 100))
+    local show = (hp > 0) and ((hp / hpMax) < (Threshold() / 100))
     ov:SetAlpha(show and 1 or 0)
     lastEvalMode = "readable"
     return true
@@ -388,12 +359,13 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
   if event == "NAME_PLATE_UNIT_ADDED" then
     RefreshUnit(arg1)
   elseif event == "NAME_PLATE_UNIT_REMOVED" then
-    if testUnit == arg1 then testUnit = nil end
-    local plate = activePlates[arg1] or PlateFor(arg1)
-    if plate and plate.LastHitExecuteMarker then
-      plate.LastHitExecuteMarker:SetAlpha(0)
-      plate.LastHitExecuteMarker:Hide()
+    if testUnit == arg1 then
+      SafeHidePlateMarker(testPlate)
+      testUnit, testPlate = nil, nil
+      if not IsEnabled() then evFrame:UnregisterEvent("NAME_PLATE_UNIT_REMOVED") end
     end
+    local plate = activePlates[arg1] or PlateFor(arg1)
+    SafeHidePlateMarker(plate)
     activePlates[arg1] = nil
   elseif event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
     if Readable(arg1) and activePlates[arg1] then
@@ -410,19 +382,15 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
 end)
 
 local function UpdateTestPreviewVisual()
-  local style, styleKey = ActiveStyle()
   if testUnit then
-    local plate = PlateFor(testUnit)
-    if plate and plate.LastHitExecuteMarker then
-      ApplyStyleToVisual(plate.LastHitExecuteMarker, style)
-      plate.LastHitExecuteMarker.appliedStyle = styleKey
+    local plate = testPlate or PlateFor(testUnit)
+    if plate and not (plate.IsForbidden and plate:IsForbidden()) and plate.LastHitExecuteMarker then
       AnchorOverlay(plate.LastHitExecuteMarker, plate)
     end
   end
   if testFrame and testFrame:IsShown() then
     local yShift = math.max(-20, math.min(36, OffsetY()))
     if testFrame.marker then
-      ApplyStyleToVisual(testFrame.marker, style)
       testFrame.marker:ClearAllPoints()
       testFrame.marker:SetPoint("CENTER", testFrame, "CENTER", 0, 6 + yShift)
     end
@@ -537,21 +505,39 @@ lockEvFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
   end
 end)
 
+local lastExecSig, lastLockEnabled
 function E:ApplySettings()
+  local db = ns.db
+  local lockOn = IsLockEnabled()
+  local enabled = IsEnabled()
+  local sig = table.concat({
+    tostring(enabled),
+    tostring(db and db.execPlayers and true or false),
+    tostring(db and db.execNPCs and true or false),
+    tostring(Threshold()),
+    tostring(OffsetY()),
+  }, ":")
+  local changed = (sig ~= lastExecSig)
+  local lockChanged = (lockOn ~= lastLockEnabled)
+  lastExecSig = sig
+  lastLockEnabled = lockOn
   EnsureCurve()
   UpdateTestPreviewVisual()
-  ApplyNameplateLock()
-  if IsEnabled() then
+  if lockChanged or lockPending then
+    ApplyNameplateLock()
+  end
+  if enabled then
     evFrame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
     evFrame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
     evFrame:RegisterEvent("UNIT_HEALTH")
     evFrame:RegisterEvent("UNIT_MAXHEALTH")
     evFrame:RegisterEvent("UNIT_FACTION")
     evFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-    RescanAll()
-  else
+    if changed then RescanAll() end
+  elseif changed then
     evFrame:UnregisterAllEvents()
-    testUnit = nil
+    SafeHidePlateMarker(testPlate)
+    testUnit, testPlate = nil, nil
     HideAll()
     lastEvalMode = "disabled"
   end
@@ -562,7 +548,6 @@ end
 ---------------------------------------------------------------------------
 local function EnsureTestFrame()
   if testFrame then return testFrame end
-  local style = ActiveStyle()
   local f = CreateFrame("Frame", "LastHitForeverExecutePreview", UIParent)
   f:SetSize(180, 56)
   f:SetPoint("TOP", UIParent, "CENTER", 0, 120)
@@ -571,9 +556,9 @@ local function EnsureTestFrame()
   f:EnableMouse(false)
 
   local markerHolder = CreateFrame("Frame", nil, f)
-  markerHolder:SetSize(style.iconSize, style.iconSize)
+  markerHolder:SetSize(SKULL_STYLE.iconSize, SKULL_STYLE.iconSize)
   markerHolder:SetPoint("CENTER", f, "CENTER", 0, 6)
-  BuildMarkerVisual(markerHolder, style)
+  BuildMarkerVisual(markerHolder)
   f.marker = markerHolder
 
   local caption = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -589,22 +574,17 @@ end
 function E:Test()
   testSeq = testSeq + 1
   local seq = testSeq
-  local style = ActiveStyle()
-  local pct = Threshold()
 
-  -- Hide previous standalone preview before showing a new one.
+  -- Hide previous standalone preview or plate overlay before showing a new one.
   if testFrame then testFrame:Hide() end
-  if testUnit then
-    local oldUnit = testUnit
-    testUnit = nil
-    if IsEnabled() then
+  if testUnit or testPlate then
+    local oldUnit, oldPlate = testUnit, testPlate
+    testUnit, testPlate = nil, nil
+    if IsEnabled() and oldUnit then
       RefreshUnit(oldUnit)
     else
-      local oldPlate = PlateFor(oldUnit)
-      if oldPlate and oldPlate.LastHitExecuteMarker then
-        oldPlate.LastHitExecuteMarker:SetAlpha(0)
-        oldPlate.LastHitExecuteMarker:Hide()
-      end
+      SafeHidePlateMarker(oldPlate)
+      if not IsEnabled() then evFrame:UnregisterEvent("NAME_PLATE_UNIT_REMOVED") end
     end
   end
 
@@ -612,26 +592,27 @@ function E:Test()
   if targetPlate then
     local tUnit = targetPlate.namePlateUnitToken or (targetPlate.UnitFrame and targetPlate.UnitFrame.unit)
     testUnit = (Readable(tUnit) and type(tUnit) == "string") and tUnit or "target"
+    testPlate = targetPlate
     local ov = GetOrCreateOverlay(targetPlate)
     AnchorOverlay(ov, targetPlate)
     ov:Show()
     ov:SetAlpha(1)
+    if not IsEnabled() then evFrame:RegisterEvent("NAME_PLATE_UNIT_REMOVED") end
     C_Timer.After(5, function()
       if seq ~= testSeq then return end
-      local prev = testUnit
-      testUnit = nil
+      local prev, prevPlate = testUnit, testPlate
+      testUnit, testPlate = nil, nil
       if IsEnabled() then
-        RefreshUnit(prev)
-      elseif targetPlate.LastHitExecuteMarker then
-        targetPlate.LastHitExecuteMarker:SetAlpha(0)
-        targetPlate.LastHitExecuteMarker:Hide()
+        if prev then RefreshUnit(prev) end
+      else
+        SafeHidePlateMarker(prevPlate)
+        evFrame:UnregisterEvent("NAME_PLATE_UNIT_REMOVED")
       end
     end)
     return
   end
 
   local f = EnsureTestFrame()
-  ApplyStyleToVisual(f.marker, style)
   f:Show()
   UpdateTestPreviewVisual()
   C_Timer.After(5, function()
@@ -644,7 +625,6 @@ end
 -- Diagnostics (/lasthit executedebug)
 ---------------------------------------------------------------------------
 function E:Debug()
-  local _, styleKey = ActiveStyle()
   local tracked = 0
   for _ in pairs(activePlates) do tracked = tracked + 1 end
   local hasCreateCurve = (C_CurveUtil and C_CurveUtil.CreateCurve) and true or false
@@ -654,7 +634,7 @@ function E:Debug()
   local suppressed = ns.IsExecuteSuppressed and ns:IsExecuteSuppressed() or false
 
   ns.Print(string.format(
-    "Execute: enabled=%s suppressed=%s threshold=%d%% offsetY=%+d players=%s npcs=%s lockPlates=%s enemyPlates=%s style=%s mode=%s tracked=%d",
+    "Execute: enabled=%s suppressed=%s threshold=%d%% offsetY=%+d players=%s npcs=%s lockPlates=%s enemyPlates=%s mode=%s tracked=%d",
     tostring(IsEnabled()),
     tostring(suppressed),
     Threshold(),
@@ -663,7 +643,6 @@ function E:Debug()
     tostring(ns.db and ns.db.execNPCs and true or false),
     tostring(IsLockEnabled()),
     tostring(GetEnemyPlatesCVar() or "?"),
-    styleKey,
     lastEvalMode,
     tracked
   ))
