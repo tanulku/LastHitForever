@@ -1,6 +1,6 @@
 # Last Hit Forever
 
-**Version:** `1.0.0`  
+**Version:** `1.0.1`  
 **Target Client:** World of Warcraft Forever (`Interface: 16001`)  
 **Author:** tanulku  
 **License:** MIT (see [LICENSE](LICENSE))  
@@ -10,7 +10,7 @@ The **Killing Blow Alert** and **Low-Health Execute Marker** from **Arsenal Fore
 
 ## Features
 - **Killing Blow Alert** *(on by default)* — Displays a banner under your character with an optional **Northshire Abbey bell** when you land the killing blow on an **enemy player** (battlegrounds, arenas, and world PvP). Uses readable battleground scoreboard tracking, lifetime stat deltas paired with honourable kills, and secret-safe fallbacks to prevent false NPC triggers.
-- **Low-Health Execute Marker** *(on by default)* — Places a pulsing **Red Skull** overlay above low-HP hostile enemy nameplates across multiple enemies at once using Blizzard's secret-safe `C_CurveUtil.CreateCurve()` + `UnitHealthPercent()` pipeline piped straight to `SetAlpha()` (with a readable fallback when values are exposed).
+- **Low-Health Execute Marker** *(on by default)* — Places a pulsing custom **execute skull** overlay above low-HP hostile enemy nameplates across multiple enemies at once using Blizzard's secret-safe `C_CurveUtil.CreateCurve()` + `UnitHealthPercent()` pipeline piped straight to `SetAlpha()` (with a readable fallback when values are exposed).
   - Independent **Players** and **NPCs** checkboxes (both off = disabled, **0% CPU**).
   - **HP threshold** from `5%` to `50%` (in `5%` steps, default `25%`).
   - Live **Marker height** offset from `-60` to `+100 px` (in `2 px` steps, calibrated `0` baseline).
@@ -23,7 +23,7 @@ The **Killing Blow Alert** and **Low-Health Execute Marker** from **Arsenal Fore
 |---|---|
 | `/lasthit` (or `/lasthitforever`, `/lhf`) | Toggle the Last Hit Forever settings window |
 | `/lasthit testkb` | Preview the Killing Blow banner (and bell if enabled) |
-| `/lasthit testexec` | Preview the Red Skull execute marker for 5 seconds |
+| `/lasthit testexec` | Preview the execute skull marker for 5 seconds |
 | Minimap **Left-click** | Open or close settings |
 | Minimap **Drag** | Move the button around the minimap |
 
