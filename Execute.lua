@@ -201,9 +201,24 @@ end
 local function AnchorOverlay(ov, plate)
   local yOff = BASE_Y + OffsetY()
   local target = plate
-  local name = plate.UnitFrame and plate.UnitFrame.name
-  if name and name.IsShown and name:IsShown() then
-    target = name
+  local nem = plate.NemesisForeverMarker or plate.ArsenalForeverNemesisMarker or plate.ArsenalNemesisMarker
+  local rawNemShown = false
+  if nem and nem.IsShown then
+    local okN, ns_ = pcall(nem.IsShown, nem)
+    rawNemShown = okN and ns_
+  end
+  if Readable(rawNemShown) and rawNemShown then
+    target = nem
+  else
+    local name = plate.UnitFrame and plate.UnitFrame.name
+    local rawNameShown = false
+    if name and name.IsShown then
+      local okNm, nm_ = pcall(name.IsShown, name)
+      rawNameShown = okNm and nm_
+    end
+    if Readable(rawNameShown) and rawNameShown then
+      target = name
+    end
   end
   if ov.anchorRef == target and ov.anchorY == yOff then return end
   ov.anchorRef, ov.anchorY = target, yOff
@@ -326,19 +341,26 @@ local function RefreshHealthOnly(unit)
     ov:SetAlpha(0)
     return
   end
+  local nem = plate.NemesisForeverMarker or plate.ArsenalForeverNemesisMarker or plate.ArsenalNemesisMarker
+  local rawNemShown = false
+  if nem and nem.IsShown then
+    local okN, ns_ = pcall(nem.IsShown, nem)
+    rawNemShown = okN and ns_
+  end
+  local nemShown = (Readable(rawNemShown) and rawNemShown) and true or false
+  if nemShown ~= (ov.anchorRef == nem and nem ~= nil) then
+    AnchorOverlay(ov, plate)
+  end
   if not ov:IsShown() then ov:Show() end
   EvaluateAlpha(unit, ov)
 end
 
 local function HideAll()
   for plate, ov in pairs(createdOverlays) do
-    if ov then
-      ov:SetAlpha(0)
-      ov:Hide()
-    end
-    if plate and plate.LastHitExecuteMarker then
-      plate.LastHitExecuteMarker:SetAlpha(0)
-      plate.LastHitExecuteMarker:Hide()
+    local frame = ov or (plate and not (plate.IsForbidden and plate:IsForbidden()) and plate.LastHitExecuteMarker)
+    if frame then
+      frame:SetAlpha(0)
+      frame:Hide()
     end
   end
   wipe(activePlates)
@@ -349,9 +371,11 @@ local function RescanAll()
   local ok, plates = pcall(C_NamePlate.GetNamePlates)
   if not ok or type(plates) ~= "table" then return end
   for _, plate in ipairs(plates) do
-    local unit = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
-    if Readable(unit) and type(unit) == "string" then
-      RefreshUnit(unit)
+    if plate and not (plate.IsForbidden and plate:IsForbidden()) then
+      local unit = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+      if Readable(unit) and type(unit) == "string" then
+        RefreshUnit(unit)
+      end
     end
   end
 end
@@ -372,14 +396,15 @@ evFrame:SetScript("OnEvent", function(_, event, arg1)
     end
     activePlates[arg1] = nil
   elseif event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
-    if activePlates[arg1] then
+    if Readable(arg1) and activePlates[arg1] then
       RefreshHealthOnly(arg1)
     end
   elseif event == "UNIT_FACTION" then
-    if activePlates[arg1] or (Readable(arg1) and type(arg1) == "string" and arg1:sub(1, 9) == "nameplate") then
+    if Readable(arg1) and (activePlates[arg1] or (type(arg1) == "string" and arg1:sub(1, 9) == "nameplate")) then
       RefreshUnit(arg1)
     end
   elseif event == "PLAYER_ENTERING_WORLD" then
+    HideAll()
     RescanAll()
   end
 end)
@@ -413,7 +438,7 @@ end
 local LOCK_COMMANDS = { "NAMEPLATES", "ALLNAMEPLATES" } -- leave FRIENDNAMEPLATES (Shift+V) alone
 local lockOwner = CreateFrame("Frame", "LastHitForeverNameplateLockOwner", UIParent)
 local lockNoopBtn = CreateFrame("Button", "LastHitForeverNameplateLockBtn", UIParent, "SecureActionButtonTemplate")
-lockNoopBtn:RegisterForClicks("AnyDown")
+lockNoopBtn:RegisterForClicks("AnyDown", "AnyUp")
 lockNoopBtn:Hide()
 
 local lockEvFrame = CreateFrame("Frame")
@@ -466,11 +491,15 @@ local function SyncLockEvents(want, needCombatEnd)
   end
 end
 
+local applyingLock = false
 local function ApplyNameplateLock()
+  if applyingLock then return end
+  applyingLock = true
   local want = IsLockEnabled()
   if InCombatLockdown() then
     lockPending = true
     SyncLockEvents(want, true)
+    applyingLock = false
     return
   end
   lockPending = false
@@ -486,13 +515,14 @@ local function ApplyNameplateLock()
   else
     SyncLockEvents(false, false)
   end
+  applyingLock = false
 end
 
 lockEvFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
   if event == "PLAYER_REGEN_ENABLED" then
     if lockPending then ApplyNameplateLock() end
   elseif event == "UPDATE_BINDINGS" or event == "PLAYER_ENTERING_WORLD" then
-    if IsLockEnabled() then ApplyNameplateLock() end
+    if not applyingLock then ApplyNameplateLock() end
   elseif event == "CVAR_UPDATE" then
     if IsLockEnabled() and Readable(arg1)
       and (arg1 == "nameplateShowEnemies" or arg1 == "NAMEPLATE_SHOW_ENEMIES")

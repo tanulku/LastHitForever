@@ -418,31 +418,40 @@ local function Build()
     .. "Each feature registers its own game events independently — disabling both uses 0% CPU."
   )
 
-  frame:SetScript("OnShow", function(self)
+  local function UpdateSubtitle()
     if ns.RefreshCoexistence then ns:RefreshCoexistence() end
-    if self.subtitle then
-      if ns.kbSuppressed and ns.execSuppressed then
-        self.subtitle:SetText("Paused while Arsenal Forever's modules are on")
-        self.subtitle:SetTextColor(C.GOLD[1], C.GOLD[2], C.GOLD[3])
-      elseif ns.kbSuppressed then
-        self.subtitle:SetText("Killing Blow paused (" .. (ns.kbSuppressedBy or "another addon") .. " is on)")
-        self.subtitle:SetTextColor(C.GOLD[1], C.GOLD[2], C.GOLD[3])
-      elseif ns.execSuppressed then
-        self.subtitle:SetText("Execute Marker paused (Arsenal Forever is on)")
-        self.subtitle:SetTextColor(C.GOLD[1], C.GOLD[2], C.GOLD[3])
-      else
-        self.subtitle:SetText("Killing blow alerts and low-health execute nameplates.")
-        self.subtitle:SetTextColor(C.LIGHT_TEXT[1], C.LIGHT_TEXT[2], C.LIGHT_TEXT[3])
-      end
+    if not frame.subtitle then return end
+    if ns.kbSuppressed and ns.execSuppressed then
+      frame.subtitle:SetText("Paused while Arsenal Forever's modules are on")
+      frame.subtitle:SetTextColor(C.GOLD[1], C.GOLD[2], C.GOLD[3])
+    elseif ns.kbSuppressed then
+      frame.subtitle:SetText("Killing Blow paused (" .. (ns.kbSuppressedBy or "another addon") .. " is on)")
+      frame.subtitle:SetTextColor(C.GOLD[1], C.GOLD[2], C.GOLD[3])
+    elseif ns.execSuppressed then
+      frame.subtitle:SetText("Execute Marker paused (Arsenal Forever is on)")
+      frame.subtitle:SetTextColor(C.GOLD[1], C.GOLD[2], C.GOLD[3])
+    else
+      frame.subtitle:SetText("Killing blow alerts and low-health execute nameplates.")
+      frame.subtitle:SetTextColor(C.LIGHT_TEXT[1], C.LIGHT_TEXT[2], C.LIGHT_TEXT[3])
     end
+  end
+
+  kill:HookScript("OnClick", UpdateSubtitle)
+  execPlayers:HookScript("OnClick", UpdateSubtitle)
+  execNPCs:HookScript("OnClick", UpdateSubtitle)
+
+  frame:SetScript("OnShow", function(self)
+    UpdateSubtitle()
     for _, c in ipairs(self.controls) do c:Refresh() end
   end)
   frame:Hide()
 end
 
 function O:Show()
+  if not ns.db then return end
   if not frame then Build() end
   frame:Show()
+  if frame.Raise then frame:Raise() end
 end
 
 function O:Hide()

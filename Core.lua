@@ -24,70 +24,57 @@ ns.DEFAULTS = {
 ---------------------------------------------------------------------------
 -- Read-only, fail-silent three-way coexistence (Arsenal Forever & Range Forever)
 ---------------------------------------------------------------------------
-local function IsAddonLoadedSafe(name)
-  local ok, loaded = pcall(function()
-    if C_AddOns and C_AddOns.IsAddOnLoaded then
-      return C_AddOns.IsAddOnLoaded(name)
-    elseif IsAddOnLoaded then
-      return IsAddOnLoaded(name)
-    end
-    return false
-  end)
-  return (ok and loaded) and true or false
+local arsenalLoaded = false
+local rangeLoaded = false
+
+local function IsAddonLoadedSafe(name, globalRef)
+  if globalRef ~= nil then return true end
+  if C_AddOns and C_AddOns.IsAddOnLoaded then
+    local ok, loaded = pcall(C_AddOns.IsAddOnLoaded, name)
+    if ok and loaded then return true end
+  elseif IsAddOnLoaded then
+    local ok, loaded = pcall(IsAddOnLoaded, name)
+    if ok and loaded then return true end
+  end
+  return false
 end
 
-local function ReadForeignBool(dbGlobalName, key)
-  local ok, val = pcall(function()
-    local db = _G[dbGlobalName]
-    return type(db) == "table" and db[key] == true
-  end)
-  return (ok and val) and true or false
+local function ArsenalKBOn()
+  local db = _G.ArsenalForeverDB
+  return arsenalLoaded and type(db) == "table" and db.killAlert == true
 end
 
-local function ComputeCoexistence()
-  local arsenalLoaded = IsAddonLoadedSafe("ArsenalForever")
-  local rangeLoaded = IsAddonLoadedSafe("RangeForever")
-  local arsenalKB = arsenalLoaded and ReadForeignBool("ArsenalForeverDB", "killAlert")
-  local arsenalExec = arsenalLoaded and (
-    ReadForeignBool("ArsenalForeverDB", "execPlayers")
-    or ReadForeignBool("ArsenalForeverDB", "execNPCs")
-  )
-  -- When Arsenal Forever is loaded, Range Forever pauses its own Killing Blow Alert unconditionally.
-  local rangeKB = rangeLoaded and (not arsenalLoaded) and ReadForeignBool("RangeForeverDB", "killAlert")
-  local kbSuppressed = (arsenalKB or rangeKB) and true or false
-  local kbBy = arsenalKB and "Arsenal Forever" or (rangeKB and "Range Forever" or nil)
-  local execSuppressed = arsenalExec and true or false
-  local execBy = arsenalExec and "Arsenal Forever" or nil
-  return arsenalLoaded, rangeLoaded, kbSuppressed, kbBy, execSuppressed, execBy
+local function ArsenalExecOn()
+  local db = _G.ArsenalForeverDB
+  return arsenalLoaded and type(db) == "table" and (db.execPlayers == true or db.execNPCs == true)
+end
+
+local function RangeKBOn()
+  if not rangeLoaded or arsenalLoaded then return false end
+  local rf = _G.RangeForever
+  if type(rf) ~= "table" or rf.KillingBlow == nil then return false end
+  local db = _G.RangeForeverDB
+  return type(db) == "table" and db.killAlert == true
 end
 
 function ns:RefreshCoexistence()
-  local ok, arsenalLoaded, rangeLoaded, kbSuppressed, kbBy, execSuppressed, execBy = pcall(ComputeCoexistence)
-  if ok then
-    ns.arsenalLoaded = arsenalLoaded
-    ns.rangeLoaded = rangeLoaded
-    ns.kbSuppressed = kbSuppressed
-    ns.kbSuppressedBy = kbBy
-    ns.execSuppressed = execSuppressed
-    ns.execSuppressedBy = execBy
-  else
-    ns.arsenalLoaded = false
-    ns.rangeLoaded = false
-    ns.kbSuppressed = false
-    ns.kbSuppressedBy = nil
-    ns.execSuppressed = false
-    ns.execSuppressedBy = nil
-  end
+  local aKB = ArsenalKBOn()
+  local rKB = RangeKBOn()
+  local aExec = ArsenalExecOn()
+  ns.arsenalLoaded = arsenalLoaded
+  ns.rangeLoaded = rangeLoaded
+  ns.kbSuppressed = (aKB or rKB) and true or false
+  ns.kbSuppressedBy = aKB and "Arsenal Forever" or (rKB and "Range Forever" or nil)
+  ns.execSuppressed = aExec and true or false
+  ns.execSuppressedBy = aExec and "Arsenal Forever" or nil
 end
 
 function ns:IsKBSuppressed()
-  local ok, _, _, kbSuppressed = pcall(ComputeCoexistence)
-  return (ok and kbSuppressed) and true or false
+  return ArsenalKBOn() or RangeKBOn()
 end
 
 function ns:IsExecuteSuppressed()
-  local ok, _, _, _, _, execSuppressed = pcall(ComputeCoexistence)
-  return (ok and execSuppressed) and true or false
+  return ArsenalExecOn()
 end
 
 function ns:ApplySettings()
@@ -119,7 +106,7 @@ local function RegisterSettings()
   open:SetPoint("TOPLEFT", desc, "BOTTOMLEFT", 0, -16)
   open:SetText("Open Last Hit Forever settings")
   open:SetScript("OnClick", function()
-    if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+    if SettingsPanel and SettingsPanel:IsShown() and not InCombatLockdown() then HideUIPanel(SettingsPanel) end
     if ns.Options then ns.Options:Show() end
   end)
 
@@ -176,10 +163,14 @@ frame:SetScript("OnEvent", function(_, event, arg)
       if type(ns.db.killSound) ~= "boolean" then ns.db.killSound = true end
     end
   elseif event == "PLAYER_LOGIN" then
+    arsenalLoaded = IsAddonLoadedSafe("ArsenalForever", _G.ArsenalForever)
+    rangeLoaded = IsAddonLoadedSafe("RangeForever", _G.RangeForever)
     ns:RefreshCoexistence()
     pcall(RegisterSettings)
     ns:ApplySettings()
     PrintLoginReminder()
+    frame:UnregisterEvent("ADDON_LOADED")
+    frame:UnregisterEvent("PLAYER_LOGIN")
   end
 end)
 
@@ -203,6 +194,6 @@ SlashCmdList.LASTHITFOREVER = function(msg)
     if ns.Execute then ns.Execute:Debug() end
   else
     Print("Killing Blow Alert and Low-Health Execute Marker.")
-    print("  /lasthit - settings   /lasthit testkb - preview killing blow banner   /lasthit testexec - preview execute marker")
+    print("  /lasthit - settings   /lasthit testkb - preview killing blow banner   /lasthit testexec - preview execute marker   /lasthit kbdebug   /lasthit executedebug")
   end
 end
