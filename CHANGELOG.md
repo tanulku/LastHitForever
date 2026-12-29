@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.3] - 2026-12-29
+
+### Fixed & Cleaned Up
+- **Execute Marker Preview (`Execute.lua`):** Fixed repeated `Test` clicks while disabled leaving orphaned skulls on disappeared plates (`testPlate` tracking + `IsForbidden` guard + temporary unit-removed cleanup), aligned the fallback threshold check to `<`, and removed dead style definitions.
+- **Asset & Code Hygiene (`Core.lua`, `KillingBlow.lua`, `Options.lua`, `Media/fonts/`):** Removed the unreferenced `119 KB` `ExpresswayFree.{ttf,txt}` font files, removed dead `DEFAULTS.scale` and duplicate subtitle setup, refreshed `README.md`, and upgraded CI to `actions/checkout@v5`.
+
 ## [1.0.2] - 2026-12-29
 
 ### Changed
