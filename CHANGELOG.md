@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.2] - 2026-12-29
+
+### Changed
+- **Killing Blow Alert Banner (`KillingBlow.lua`):** Matched the background and border to the Nemesis Forever alert popup with an aged-parchment fill (`QuestBG-Parchment` + darkened edges), crimson `UI-DialogBox-Border`, dark-ink victim name, crimson divider, and normal-blend crimson backing behind the flanking glowing-eye skulls so nothing washes out on parchment.
+
+### Fixed & Optimized
+- **Coexistence & Load Order (`Core.lua`, `Execute.lua`, `KillingBlow.lua`):** Cached coexistence checks for zero allocations, fixed the `RangeForever` load-order race (`RangeForever.KillingBlow ~= nil`), stacked Execute markers above Nemesis nameplate icons, and released `V`/`Ctrl+V` bindings if **Arsenal Forever** activates mid-session.
+- **Settings & Minimap (`Options.lua`, `Minimap.lua`):** Added combat-lockdown guards on `HideUIPanel`, live subtitle refreshes, nil-DB guards, and `DragOnUpdate`/`OnHide` minimap drag cleanup.
+
 ## [1.0.1] - 2026-12-28
 
 ### Changed
