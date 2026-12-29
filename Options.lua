@@ -245,7 +245,9 @@ local function Build()
   header:SetHeight(58)
 
   local logo = header:CreateTexture(nil, "ARTWORK")
-  logo:SetTexture("Interface\\AddOns\\LastHitForever\\Media\\minimap")
+  if not pcall(logo.SetTexture, logo, "Interface\\AddOns\\LastHitForever\\Media\\minimap", "CLAMP", "CLAMP", "TRILINEAR") then
+    logo:SetTexture("Interface\\AddOns\\LastHitForever\\Media\\minimap")
+  end
   logo:SetSize(44, 44)
   logo:SetPoint("LEFT", 10, 0)
 
@@ -306,18 +308,18 @@ local function Build()
   h = Heading(page, "Low-Health Execute Marker", 366, -14, 318)
 
   local execPlayers = Track(Check(page, "Players", "execPlayers",
-    "Show the pulsing Red Skull above low-health enemy players. Uncheck both Players and NPCs to turn off (0% CPU)."))
+    "Show the pulsing execute skull above low-health enemy players. Uncheck both Players and NPCs to turn off (0% CPU)."))
   execPlayers:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -8)
 
   local execNPCs = Track(Check(page, "NPCs", "execNPCs",
-    "Show the pulsing Red Skull above low-health hostile NPCs and mobs. Uncheck both Players and NPCs to turn off (0% CPU)."))
+    "Show the pulsing execute skull above low-health hostile NPCs and mobs. Uncheck both Players and NPCs to turn off (0% CPU)."))
   execNPCs:SetPoint("LEFT", execPlayers, "LEFT", 96, 0)
 
   local testExec = Button(page, "Test", 74, function()
     if ns.Execute then ns.Execute:Test() end
   end)
   testExec:SetPoint("LEFT", execPlayers, "LEFT", 244, 0)
-  AttachTooltip(testExec, "Preview the Red Skull execute marker on your target's nameplate (or centered on screen) for 5 seconds.")
+  AttachTooltip(testExec, "Preview the execute skull marker on your target's nameplate (or centered on screen) for 5 seconds.")
 
   local execPct = CreateFrame("Frame", nil, page)
   execPct:SetSize(314, 24)
@@ -350,7 +352,7 @@ local function Build()
   end
   execMinus:SetScript("OnClick", function() BumpExecPct(-5) end)
   execPlus:SetScript("OnClick", function() BumpExecPct(5) end)
-  AttachTooltip(execPct, "Enemy health percentage where the Red Skull appears (5%–50%, in 5% steps). Rebuilds the secret-safe curve immediately.")
+  AttachTooltip(execPct, "Enemy health percentage where the execute skull appears (5%–50%, in 5% steps). Rebuilds the secret-safe curve immediately.")
   Track(execPct)
 
   local execHeight = CreateFrame("Frame", nil, page)
@@ -384,7 +386,7 @@ local function Build()
   end
   execHMinus:SetScript("OnClick", function() BumpExecHeight(-2) end)
   execHPlus:SetScript("OnClick", function() BumpExecHeight(2) end)
-  AttachTooltip(execHeight, "Moves the Red Skull up (+) or down (-) above enemy nameplates (-60 to +100 px, in 2 px steps). Updates live during Test.")
+  AttachTooltip(execHeight, "Moves the execute skull up (+) or down (-) above enemy nameplates (-60 to +100 px, in 2 px steps). Updates live during Test.")
   Track(execHeight)
 
   execPlayers:HookScript("OnClick", function()
@@ -410,7 +412,7 @@ local function Build()
   notes:SetWidth(662)
   notes:SetSpacing(3)
   notes:SetText(
-    "The Low-Health Execute Marker pulses a Red Skull above visible hostile enemy nameplates (press V to turn enemy nameplates on) "
+    "The Low-Health Execute Marker pulses a skull above visible hostile enemy nameplates (press V to turn enemy nameplates on) "
     .. "using Blizzard's secret-safe curve pipeline, so multiple enemies highlight at once without reading hidden health values. "
     .. "The Killing Blow Alert celebrates the finish with a banner and optional bell when you land a killing blow on an enemy player. "
     .. "Each feature registers its own game events independently — disabling both uses 0% CPU."
