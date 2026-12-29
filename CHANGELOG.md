@@ -5,6 +5,7 @@
 ### Changed
 - **Custom Execute Marker Skull (`Execute.lua`, `Media/skull.tga`):** Replaced Blizzard's tinted raid skull with Last Hit Forever's custom `256×256` obsidian, burnished-gold, and crimson-ruby skull on a smooth transparent background with cut-out eye sockets so the pulsing red glow shines through the eyes.
 - **Harmonized Hi-Res Media (`Media/icon.tga`, `Media/minimap.tga`, `Options.lua`, `Minimap.lua`):** Color-matched the skull gold, gunmetal, and ruby palette to the rest of the Forever addon family, upgraded `icon.tga` and `minimap.tga` to `128×128` transparent TGAs (removing square corner edges on the minimap button and settings header), enabled `TRILINEAR` texture filtering across Execute, Options, and Minimap, and updated tooltip/description copy from "Red Skull" to the custom execute skull.
+- **Forever-Branded Killing Blow Banner (`KillingBlow.lua`):** Redesigned the Killing Blow alert popup to match Last Hit Forever's window chrome with a dark crimson-to-obsidian stone gradient, antique-gold border, crimson top rule, Morpheus serif `KILLING BLOW!` title flanked by glowing-eye skulls, gold divider, and victim name in antique gold.
 
 ## [1.0.0] - 2026-12-25
 
