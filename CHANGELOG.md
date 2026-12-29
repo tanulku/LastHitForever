@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.4] - 2026-12-29
+
+### Optimized
+- **Killing Blow Alert (`KillingBlow.lua`):** Fast-rejected other players' kills first in `OnPartyKill` when `attackerGUID` is readable (preserving secret BG kills), and cached `cachedScoreIdx` in `BattlegroundKB` with GUID/name verification on each probe to handle scoreboard re-sorting.
+- **Execute Marker (`Execute.lua`):** Started and stopped the glow animation on demand (without reading secret curve alpha), and added a `0.08 s` trailing-edge per-unit throttle for `UNIT_HEALTH`/`UNIT_MAXHEALTH` bursts.
+
 ## [1.0.3] - 2026-12-29
 
 ### Fixed & Cleaned Up
