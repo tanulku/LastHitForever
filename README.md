@@ -32,14 +32,15 @@ Also registered in Blizzard's **Options → AddOns → Last Hit Forever** and th
 ## Storage & Running Alongside Arsenal Forever / Range Forever
 - Uses its own isolated SavedVariables (`LastHitForeverDB`), frames, globals, slash commands, and media paths — never modifies or hooks any other addon.
 - **With Arsenal Forever:** If Arsenal Forever is enabled with either Killing Blow Alert or Execute Marker turned on, Last Hit Forever prints a one-time login reminder and quietly pauses only the overlapping feature(s) so banners, bells, and skulls never double up.
-- **With Range Forever:** If Range Forever is enabled with its Killing Blow Alert turned on (without Arsenal Forever already pausing Range Forever), Last Hit Forever prints a one-time login reminder and pauses its own Killing Blow Alert while keeping the Execute Marker active.
+- **With Range Forever:** If an older version of Range Forever that still includes Killing Blow Alert is enabled (without Arsenal Forever already pausing Range Forever), Last Hit Forever prints a one-time login reminder and pauses its own Killing Blow Alert while keeping the Execute Marker active.
 - Detection is strictly read-only and fail-silent; if anything ever errors during detection, Last Hit Forever continues working standalone.
 
 ## Forever Family
 - **Arsenal Forever** — All-in-one flagship containing every tool in the family.
-- **Range Forever** — Live target distance counter, cast bar, ready icon, and Killing Blow alert.
+- **Range Forever** — Live target distance counter, cast bar, and 10-slot ready icon.
 - **Nemesis Forever** — World-PvP rival ledger, proximity alerts, and nameplate markers.
-- **Spot Forever** — Floating world crystal for herbs, ore, chests, and quest objects, tracking switcher, mount trinket swap, and standalone World Map.
+- **Spot Forever** — Floating world crystal for herbs, ore, chests, and quest objects, tracking switcher, mount trinket swap, World/Cave/Dungeon maps, and Gathering Nodes.
+- **Maps Forever** — Standalone World, Cave & Dungeon maps and Gathering Nodes (with optional **Maps Forever Pack** for 9 custom dungeons).
 - **Aggro Forever** — Out-of-combat hostile NPC aggro proximity warning.
 - **Niche Forever** — Small-utilities bundle (Fast Loot, Item Lock, Mount Trinket Swap, Vendor Restock, Torch Helper).
 - **Last Hit Forever** — Killing Blow Alert and Low-Health Execute Marker.
