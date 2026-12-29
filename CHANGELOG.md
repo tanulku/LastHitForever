@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.5] - 2026-12-29
+
+### Optimized
+- **Killing Blow Alert (`KillingBlow.lua`):** Deferred banner construction to lazy `EnsureBanner()` on first alert (matching Arsenal Forever).
+
+### Tooling
+- Added `.luacheckrc`, `.github/workflows/ci.yml`, and updated `.pkgmeta` ignores.
+
 ## [1.0.4] - 2026-12-29
 
 ### Optimized

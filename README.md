@@ -1,6 +1,6 @@
 # Last Hit Forever
 
-**Version:** `1.0.4`  
+**Version:** `1.0.5`  
 **Target Client:** World of Warcraft Forever (`Interface: 16001`)  
 **Author:** tanulku  
 **License:** MIT (see [LICENSE](LICENSE))  
