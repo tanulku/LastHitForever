@@ -209,6 +209,8 @@ local function TotalKB()
   return nil
 end
 
+local cachedScoreIdx = nil
+
 -- Your battleground killing blows from the scoreboard (enemy players only), or nil if unavailable.
 local function BattlegroundKB()
   if not InPvPInstance() then return nil end
@@ -223,10 +225,18 @@ local function BattlegroundKB()
   if C_PvP and C_PvP.GetScoreInfo and GetNumBattlefieldScores and myGUID then
     local count = GetNumBattlefieldScores()
     if Readable(count) and type(count) == "number" then
+      if cachedScoreIdx and cachedScoreIdx >= 1 and cachedScoreIdx <= count then
+        local ok, info = pcall(C_PvP.GetScoreInfo, cachedScoreIdx)
+        if ok and not issecret(info) and type(info) == "table" and Readable(info.guid) and info.guid == myGUID
+          and Readable(info.killingBlows) and type(info.killingBlows) == "number" then
+          return info.killingBlows
+        end
+      end
       for i = 1, count do
         local ok, info = pcall(C_PvP.GetScoreInfo, i)
         if ok and not issecret(info) and type(info) == "table" and Readable(info.guid) and info.guid == myGUID
           and Readable(info.killingBlows) and type(info.killingBlows) == "number" then
+          cachedScoreIdx = i
           return info.killingBlows
         end
       end
@@ -242,19 +252,29 @@ local function BattlegroundKB()
       end
       local count = GetNumBattlefieldScores()
       if Readable(count) and type(count) == "number" then
+        if cachedScoreIdx and cachedScoreIdx >= 1 and cachedScoreIdx <= count then
+          local name, kb = GetBattlefieldScore(cachedScoreIdx)
+          if Readable(name) and Readable(kb) and type(kb) == "number" and (name == myFull or name == myName) then
+            return kb
+          end
+        end
         local shortMy = Ambiguate and Ambiguate(myName, "short") or myName
-        local fallbackKB
+        local fallbackKB, fallbackIdx
         for i = 1, count do
           local name, kb = GetBattlefieldScore(i)
           if Readable(name) and Readable(kb) and type(kb) == "number" then
             if name == myFull or name == myName then
+              cachedScoreIdx = i
               return kb
             elseif fallbackKB == nil and Ambiguate and Ambiguate(name, "short") == shortMy then
-              fallbackKB = kb
+              fallbackKB, fallbackIdx = kb, i
             end
           end
         end
-        if fallbackKB ~= nil then return fallbackKB end
+        if fallbackKB ~= nil then
+          cachedScoreIdx = fallbackIdx
+          return fallbackKB
+        end
       end
     end
   end
@@ -482,6 +502,11 @@ end
 
 local function OnPartyKill(attackerGUID, targetGUID)
   if attackerGUID == nil or targetGUID == nil then return end
+  -- Fast-reject kills by other players when attackerGUID is readable (secret BG kills continue).
+  if Readable(attackerGUID) then
+    local myGUID = UnitGUID and UnitGUID("player") or nil
+    if Readable(myGUID) and attackerGUID ~= myGUID then return end
+  end
   local now = GetTime()
   local isPlayer = VictimIsPlayer(targetGUID)
   if debug then
@@ -510,6 +535,7 @@ local function OnPartyKill(attackerGUID, targetGUID)
 end
 
 local function ResetState()
+  cachedScoreIdx = nil
   knownKB = TotalKB()
   knownBGKB = BattlegroundKB()
   knownBGKBAt = knownBGKB ~= nil and GetTime() or nil
